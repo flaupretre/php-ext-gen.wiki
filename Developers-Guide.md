@@ -1,11 +1,11 @@
 # Writing an extension with php-ext-gen
 
-In order to gat a working extension using php-ext-gen, you must :
+In order to get a working extension using php-ext-gen, you must :
 
 * first, write a global file to describe your extension. You can use yaml or json to write it.
 * then, you will write the code for every functions you define. Each function is defined in a separate file, containing both metadata and C code blocks. The function metadata describes arguments and the C code is the code to insert when generating the final function code. In order to keep a maximal portability, it is highly recommended to use a set of pre-defined macros and types. This provides an abstraction layer, which will allow your code to be more portable on different PHP engines.
 * you can also create other files. See below for the list of files you can define. Among others, you can create a subdirectory named 'tests', containing phpt tests for your extension.
-* Once you are done, it's time to test. If you didn't do it earlier, download the latest release from github (download a tgz distribution, NOT the source tree in tgz form). This contains a file named php-ext-gen.phk. This is the php-ext-gen software. cd into the directory where you created all your source files and run 'php <path>/php-ext-gen.phk build' where path is the location of the php-ext-gen.phk file. This should generate a subdirectory name 'gen'. The 'gen' contains the 'ready-to-compile' extension. cd to 'gen' and proceed as with any other PECL extension (phpize, ./configure, make/make test/make install...).
+* Once you are done, it's time to test. If you didn't do it earlier, download the latest release from github (download a tgz distribution, NOT the source tree in tgz form). This contains a file named php-ext-gen.phk. This is the php-ext-gen software. cd into the directory where you created all your source files and run 'php [path]/php-ext-gen.phk build' where [path] is the location of the php-ext-gen.phk file. This should generate a subdirectory name 'gen'. The 'gen' contains the 'ready-to-compile' extension. cd to 'gen' and proceed as with any other PECL extension (phpize, ./configure, make/make test/make install...).
 
 # Source files and data
 
@@ -61,8 +61,8 @@ More information on twig's block syntax is available [here](http://twig.sensiola
 
 Here are the code blocks you can define :
 
-* user\_module\_globals\_data : inserted in the modules globals structure definition. This should define the global data your extension needs.
-* user\_module_globals_init : the code to initialize this data.
+* user_module_globals_data : inserted in the modules globals structure definition. This should define the global data your extension needs.
+* user_module_globals_init : the code to initialize this data.
 * user_module_globals_dtor : the code to free module globals data.
 * user_minfo : code to execute when phpinfo() is run.
 * user_rinit : code to execute during rinit.
@@ -83,9 +83,9 @@ The format of the file is :
 	<metadata>
 	...
 
-	{%block xxx }
+	{% block xxx %}
 	...
-	{%endblock %}
+	{% endblock %}
 
 	{% block...
 
@@ -99,7 +99,6 @@ Format :
 	  <arg-name>:
 		type:			// str - one of the supported argument types
 		[byref]:		// bool - pass by ref ? Default: false
-		[nullok]:		// bool - Default: false
 		[optional]:		// bool
 		[default]:		// str - If not set, a value of 0 or NULL is used
 
@@ -117,18 +116,18 @@ Defined block names :
 
 * user_header : inserted before the function definition starts.
 * user_body : the most important. This code receives the arguments and returns the function results.
-* user_external_func_declarations : Inserted at the end of local declarations in the extenal (PHP) function.
+* user_external_func_declarations : Inserted at the end of local declarations in the external (PHP) function.
 * user_pre_argument_parsing : inserted before argument parsing begins. Allows to compute context-dependant default values.
 * user_post_argument_parsing : Inserted after argument parsing.
 * user_external_pre_call : inserted before calling internal function
 * user_external_post_call : inserted just after internal function returns
 * user_external_end : inserted at the end of the external function, just before return.
 
-For details on the architecture of the function blocks, please look at the function.twig.c template file.
+For details on the architecture of the function blocks, please look at the 'function.twig.c' template file.
 
 ## Extra files
 
-You can define files to be copies from the source dir to the destination dir, optionally transformed using twig during the copy. This is the case for C code or definitions you cannot or don't want to include in code blocks. In such a case, you define an extra file in the global configuration, and write a '#include' statement in 'user.h' or 'user.c'.
+You can define files to be copied from the source dir to the destination dir, optionally transformed using twig during the copy. This is the case for C code or definitions you cannot or don't want to include in code blocks. In such a case, you define an extra file in the global configuration, and write a '#include' statement in 'user.h' or 'user.c'.
 
 An extra file can be a subdirectory, which will be recursively duplicated.
 
@@ -136,11 +135,11 @@ An extra file can be a subdirectory, which will be recursively duplicated.
 
 ### config.m4
 
-The default is to generate a 'basic' config.m4 file, which is sufficient if you don't have a dependency on external resources. If you need more autoconf stuff than defining an 'enable-<extension>' option, you must write you own 'config.m4' file. If provided, it will copied automatically in the destination directory.
+The default is to generate a 'basic' config.m4 file, which is sufficient if you don't have a dependency on external resources. If you need more autoconf stuff than defining an 'enable-<extension>' option, you must write your own 'config.m4' file. If provided, it will be copied automatically in the destination directory.
 
 ### user.h
 
-Optional. If the file exists, its content is inserted at the beginning of the main C file. The user.h file shoudl contain definitions and inclusions of external header files.
+Optional. If the file exists, its content is inserted at the beginning of the main C file. The user.h file should contain definitions and inclusions of external header files.
 
 ### user.c
 
