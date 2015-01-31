@@ -47,6 +47,9 @@ The syntax used below is Yaml. The schema is exactly the same for json.
 	    type:		// str - {null|bool|int|float|string}
 	    value:		// str - Value. See below for syntax
 
+	[resources]:	// Array of resource types
+	  - <name>		// str
+
 ## Global code blocks
 
 Global code blocks are defined in the optional 'global.twig.c' file. This file contains code blocks to insert in the generated C code.
@@ -89,7 +92,7 @@ The format of the file is :
 
 	{% block...
 
-There is no special character to sparate metadata from C code. The first '{%' string marks the beginning of the code blocks.
+There is no special character to separate metadata from C code. The first '{%' string marks the beginning of the code blocks.
 
 ### Function metadata
 
@@ -97,10 +100,11 @@ Format :
 
 	arguments:			// array of call arguments
 	  <arg-name>:
-		type:			// str - one of the supported argument types
-		[byref]:		// bool - pass by ref ? Default: false
-		[optional]:		// bool
-		[default]:		// str - If not set, a value of 0 or NULL is used
+		type:			// str - one of the supported argument types.
+		[resource_type]: // If resource accepted, only valid resource type
+		[byref]:		// bool - pass arg by ref ? Default: false
+		[optional]:		// bool - Arg is optional
+		[default]:		// str - If no default, a value of 0 or NULL is used
 
 ### Function code blocks
 
@@ -112,18 +116,84 @@ Syntax :
 
 These are optional C code blocks to insert in generated function body.
 
+For details on the architecture of the function blocks, please look at the 'function.twig.c' template file.
+
 Defined block names :
 
-* user_header : inserted before the function definition starts.
-* user_body : the most important. This code receives the arguments and returns the function results.
-* user_external_func_declarations : Inserted at the end of local declarations in the external (PHP) function.
-* user_pre_argument_parsing : inserted before argument parsing begins. Allows to compute context-dependant default values.
-* user_post_argument_parsing : Inserted after argument parsing.
-* user_external_pre_call : inserted before calling internal function
-* user_external_post_call : inserted just after internal function returns
-* user_external_end : inserted at the end of the external function, just before return.
+#### user_header
 
-For details on the architecture of the function blocks, please look at the 'function.twig.c' template file.
+inserted before the function definition starts.
+
+#### user_body
+
+The most important. This code receives the arguments and returns the function results.
+
+#### user_external_func_declarations
+
+Inserted at the end of local declarations in the external (PHP) function.
+
+### user_pre_argument_parsing
+
+inserted before argument parsing begins. Allows to compute context-dependant default values.
+
+#### user_post_argument_parsing
+
+Inserted after argument parsing.
+
+#### user_external_pre_call
+
+Inserted before calling internal function.
+
+#### user_external_post_call
+
+Inserted just after internal function returns.
+
+#### user_external_end
+
+inserted at the end of the external function, just before return.
+
+
+## Resource definition
+
+Each resource type is defined in its own file. This file contains the metadata and C code for the resource type.
+
+The name of the file is 'resource.<name>.twig.c'.
+
+The format of the file is :
+
+	<metadata>
+	...
+
+	{% block xxx %}
+	...
+	{% endblock %}
+
+	{% block...
+
+There is no special character to sparate metadata from C code. The first '{%' string marks the beginning of the code blocks.
+
+### Resource metadata
+
+Format :
+
+	[display_string]:	// str - String to display in debug/var_dump output
+
+### Resource code blocks
+
+#### user_resource_struct
+
+The fields of the data structure. This will be inserted in the structure declaration.
+
+#### user_resource_dtor
+
+The destructor code for the structure elements.
+
+Two variables can be used in this code :
+
+* A pointer to the resource to destroy, named 'ptr',
+* and a boolean, named 'persistent', indicating if you must destroy temporary or persistent memory. This value can be passed directly to eg_allocate().
+
+Note that this code must not destroy the structure, just its contents. This means that, if your structure does not contain pointers (if it contains only numbers, for instance), you don't have anything to free, and you won't define this code block.
 
 ## Extra files
 
@@ -137,6 +207,8 @@ An extra file can be a subdirectory, which will be recursively duplicated.
 
 The default is to generate a 'basic' config.m4 file, which is sufficient if you don't have a dependency on external resources. If you need more autoconf stuff than defining an 'enable-<extension>' option, you must write your own 'config.m4' file. If provided, it will be copied automatically in the destination directory.
 
+This is temporary. Providing a config.m4 file will remain supported, but alternative ways will be supported in future versions.
+
 ### user.h
 
 Optional. If the file exists, its content is inserted at the beginning of the main C file. The user.h file should contain definitions and inclusions of external header files.
@@ -145,5 +217,4 @@ Optional. If the file exists, its content is inserted at the beginning of the ma
 
 Optional. If defined, the content of this file is inserted before any other function code. It can define functions or #include extra files.
 
-Note that, to keep thread safety, you must not define any global data outside of the module globals structure.
-
+Note that, to keep thread safety, you should probably not define any global data outside of the module globals structure. The only exception is data that is never written outside of minit/mshutdown, and that must be shared (read-only) by every threads.
