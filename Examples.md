@@ -88,7 +88,6 @@ Now, the resource creation function :
 
 	{% block user_body %}
 	zval *method_map, *introspection_map;
-	eg_resource res;
 	EG_RESOURCE_STRUCT(xmlrpc_server) *server;
 
 	if (return_value_used) {
@@ -107,8 +106,8 @@ Now, the resource creation function :
 		XMLRPC_ServerRegisterIntrospectionCallback(server->server_ptr, php_xmlrpc_introspection_callback);
 
 		/* store for later use */
-		res=EG_RESOURCE_REGISTER(server);
-		EG_RETVAL_RESOURCE(res);
+
+		EG_RETVAL_RESOURCE(EG_RESOURCE_REGISTER(server));
 	}
 	{% endblock %}
 
@@ -124,6 +123,8 @@ and the resource destruction function :
 
 	{% block user_body %}
 		ZEND_RESULT_CODE status;
+
+		if (!EG_ARG_RESOURCE_IS_VALID(server)) EG_EXCEPTION_ABORT("Invalid resource");
 
 		status=EG_RESOURCE_DELETE(EG_RESOURCE(server));
 		EG_RETVAL_BOOL(status==SUCCESS);

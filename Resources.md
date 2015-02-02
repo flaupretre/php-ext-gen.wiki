@@ -1,0 +1,3 @@
+Work in progress...
+
+You will find an example of presistent resource management in the [dummy1 example](https://github.com/flaupretre/php-ext-gen/tree/master/examples/dummy1).
